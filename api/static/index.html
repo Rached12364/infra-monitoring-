@@ -1,0 +1,284 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Infra Monitor — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e13;
+    --panel: #11161d;
+    --panel-border: #1e2630;
+    --text: #e6edf3;
+    --muted: #5d6b7a;
+    --ok: #3ddc97;
+    --warn: #f5a623;
+    --crit: #f0506e;
+    --accent-glow: rgba(61, 220, 151, 0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(255,255,255,0.035) 1px, transparent 0);
+    background-size: 28px 28px;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding: 40px 24px;
+  }
+
+  header {
+    max-width: 880px;
+    margin: 0 auto 48px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+    border-bottom: 1px solid var(--panel-border);
+    padding-bottom: 20px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .live-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 0 0 rgba(61, 220, 151, 0.6);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(61, 220, 151, 0.55); }
+    70%  { box-shadow: 0 0 0 8px rgba(61, 220, 151, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(61, 220, 151, 0); }
+  }
+
+  h1 {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  h1 span { color: var(--muted); font-weight: 400; }
+
+  .host-info {
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .host-info .hostname {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  main {
+    max-width: 880px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+  }
+
+  .gauge-card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 28px 20px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    transition: border-color 0.4s ease, box-shadow 0.4s ease;
+  }
+
+  .gauge-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .gauge-wrap {
+    position: relative;
+    width: 160px;
+    height: 160px;
+  }
+
+  .gauge-wrap svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  .gauge-wrap circle {
+    fill: none;
+    stroke-width: 10;
+  }
+
+  .gauge-track { stroke: var(--panel-border); }
+
+  .gauge-progress {
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.6s ease;
+  }
+
+  .gauge-center {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .gauge-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .gauge-value .unit {
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--muted);
+    margin-left: 2px;
+  }
+
+  .gauge-status {
+    margin-top: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+
+  .status-ok   { color: var(--ok);   background: rgba(61,220,151,0.1); }
+  .status-warn { color: var(--warn); background: rgba(245,166,35,0.1); }
+  .status-crit { color: var(--crit); background: rgba(240,80,110,0.1); }
+
+  footer {
+    max-width: 880px;
+    margin: 32px auto 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span class="live-dot"></span>
+      <h1>INFRA<span>MONITOR</span></h1>
+    </div>
+    <div class="host-info">
+      <div class="hostname" id="hostname">Hôte : --</div>
+      <div id="timestamp">Dernière mise à jour : --</div>
+    </div>
+  </header>
+
+  <main>
+    <div class="gauge-card" id="card-cpu">
+      <span class="gauge-label">Processeur</span>
+      <div class="gauge-wrap">
+        <svg viewBox="0 0 160 160">
+          <circle class="gauge-track" cx="80" cy="80" r="70"></circle>
+          <circle class="gauge-progress" id="arc-cpu" cx="80" cy="80" r="70"
+                   stroke-dasharray="439.8" stroke-dashoffset="439.8"></circle>
+        </svg>
+        <div class="gauge-center">
+          <div class="gauge-value"><span id="val-cpu">--</span><span class="unit">%</span></div>
+        </div>
+      </div>
+      <span class="gauge-status status-ok" id="status-cpu">En attente</span>
+    </div>
+
+    <div class="gauge-card" id="card-ram">
+      <span class="gauge-label">Mémoire (RAM)</span>
+      <div class="gauge-wrap">
+        <svg viewBox="0 0 160 160">
+          <circle class="gauge-track" cx="80" cy="80" r="70"></circle>
+          <circle class="gauge-progress" id="arc-ram" cx="80" cy="80" r="70"
+                   stroke-dasharray="439.8" stroke-dashoffset="439.8"></circle>
+        </svg>
+        <div class="gauge-center">
+          <div class="gauge-value"><span id="val-ram">--</span><span class="unit">%</span></div>
+        </div>
+      </div>
+      <span class="gauge-status status-ok" id="status-ram">En attente</span>
+    </div>
+  </main>
+
+  <footer>infra-monitoring · phase 1 · rafraîchissement 3s</footer>
+
+  <script>
+    const CIRCUMFERENCE = 439.8; // 2 * PI * 70
+
+    function levelFor(value) {
+      if (value === null || value === undefined) return { cls: 'status-ok', color: 'var(--ok)', label: 'En attente' };
+      if (value < 60) return { cls: 'status-ok', color: 'var(--ok)', label: 'Nominal' };
+      if (value < 85) return { cls: 'status-warn', color: 'var(--warn)', label: 'Élevé' };
+      return { cls: 'status-crit', color: 'var(--crit)', label: 'Critique' };
+    }
+
+    function updateGauge(metric, value) {
+      const arc = document.getElementById('arc-' + metric);
+      const valEl = document.getElementById('val-' + metric);
+      const statusEl = document.getElementById('status-' + metric);
+
+      const level = levelFor(value);
+      const pct = value === null || value === undefined ? 0 : value;
+      const offset = CIRCUMFERENCE - (pct / 100) * CIRCUMFERENCE;
+
+      arc.style.stroke = level.color;
+      arc.style.strokeDashoffset = offset;
+
+      valEl.textContent = value === null || value === undefined ? '--' : value.toFixed(1);
+
+      statusEl.textContent = level.label;
+      statusEl.className = 'gauge-status ' + level.cls;
+    }
+
+    async function fetchMetric() {
+      try {
+        const res = await fetch('/metrics/latest');
+        const data = await res.json();
+
+        document.getElementById('hostname').textContent = 'Hôte : ' + (data.hostname || '--');
+        document.getElementById('timestamp').textContent = 'Dernière mise à jour : ' + (data.timestamp || '--');
+
+        updateGauge('cpu', data.cpu_percent);
+        updateGauge('ram', data.ram_percent);
+      } catch (e) {
+        console.error('Erreur de récupération des métriques :', e);
+      }
+    }
+
+    fetchMetric();
+    setInterval(fetchMetric, 3000);
+  </script>
+
+</body>
+</html>
