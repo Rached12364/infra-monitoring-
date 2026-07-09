@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Infra Monitor — Dashboard</title>
+<title>Infra Monitor — Dashboard Phase 2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -91,7 +91,7 @@
     max-width: 880px;
     margin: 0 auto;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 20px;
   }
 
@@ -176,6 +176,48 @@
   .status-warn { color: var(--warn); background: rgba(245,166,35,0.1); }
   .status-crit { color: var(--crit); background: rgba(240,80,110,0.1); }
 
+  .text-card-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    width: 100%;
+    gap: 16px;
+    margin-top: 10px;
+  }
+
+  .text-metric {
+    text-align: center;
+  }
+
+  .text-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .text-unit {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .text-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .divider {
+    width: 60%;
+    height: 1px;
+    background: var(--panel-border);
+  }
+
   footer {
     max-width: 880px;
     margin: 32px auto 0;
@@ -206,7 +248,7 @@
         <svg viewBox="0 0 160 160">
           <circle class="gauge-track" cx="80" cy="80" r="70"></circle>
           <circle class="gauge-progress" id="arc-cpu" cx="80" cy="80" r="70"
-                   stroke-dasharray="439.8" stroke-dashoffset="439.8"></circle>
+                  stroke-dasharray="439.8" stroke-dashoffset="439.8"></circle>
         </svg>
         <div class="gauge-center">
           <div class="gauge-value"><span id="val-cpu">--</span><span class="unit">%</span></div>
@@ -221,7 +263,7 @@
         <svg viewBox="0 0 160 160">
           <circle class="gauge-track" cx="80" cy="80" r="70"></circle>
           <circle class="gauge-progress" id="arc-ram" cx="80" cy="80" r="70"
-                   stroke-dasharray="439.8" stroke-dashoffset="439.8"></circle>
+                  stroke-dasharray="439.8" stroke-dashoffset="439.8"></circle>
         </svg>
         <div class="gauge-center">
           <div class="gauge-value"><span id="val-ram">--</span><span class="unit">%</span></div>
@@ -229,9 +271,39 @@
       </div>
       <span class="gauge-status status-ok" id="status-ram">En attente</span>
     </div>
+
+    <div class="gauge-card">
+      <span class="gauge-label">Stockage Disque</span>
+      <div class="text-card-content">
+        <div class="text-metric">
+          <div class="text-value"><span id="disk-used">--</span><span class="text-unit"> Go</span></div>
+          <div class="text-label">Utilisé</div>
+        </div>
+        <div class="divider"></div>
+        <div class="text-metric">
+          <div class="text-value"><span id="disk-free">--</span><span class="text-unit"> Go</span></div>
+          <div class="text-label">Libre</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="gauge-card">
+      <span class="gauge-label">Trafic Réseau</span>
+      <div class="text-card-content">
+        <div class="text-metric">
+          <div class="text-value"><span id="net-sent">--</span><span class="text-unit"> Mo</span></div>
+          <div class="text-label">Envoyé (Upload)</div>
+        </div>
+        <div class="divider"></div>
+        <div class="text-metric">
+          <div class="text-value"><span id="net-recv">--</span><span class="text-unit"> Mo</span></div>
+          <div class="text-label">Reçu (Download)</div>
+        </div>
+      </div>
+    </div>
   </main>
 
-  <footer>infra-monitoring · phase 1 · rafraîchissement 3s</footer>
+  <footer>infra-monitoring · phase 2 · rafraîchissement 3s</footer>
 
   <script>
     const CIRCUMFERENCE = 439.8; // 2 * PI * 70
@@ -271,6 +343,22 @@
 
         updateGauge('cpu', data.cpu_percent);
         updateGauge('ram', data.ram_percent);
+
+        
+        if (data.disk_used !== undefined) {
+          document.getElementById('disk-used').textContent = data.disk_used;
+        }
+        if (data.disk_free !== undefined) {
+          document.getElementById('disk-free').textContent = data.disk_free;
+        }
+
+        if (data.net_sent !== undefined) {
+          document.getElementById('net-sent').textContent = (data.net_sent / (1024 * 1024)).toFixed(2);
+        }
+        if (data.net_recv !== undefined) {
+          document.getElementById('net-recv').textContent = (data.net_recv / (1024 * 1024)).toFixed(2);
+        }
+
       } catch (e) {
         console.error('Erreur de récupération des métriques :', e);
       }
