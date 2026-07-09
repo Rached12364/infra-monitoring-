@@ -7,10 +7,18 @@ API_URL = "http://localhost:8000/metrics"
 HOSTNAME = socket.gethostname()
 
 def get_metrics():
+    disk = psutil.disk_usage('/')
+    net = psutil.net_io_counters()
+    
     return {
         "hostname": HOSTNAME,
         "cpu_percent": psutil.cpu_percent(interval=1),
-        "ram_percent": psutil.virtual_memory().percent
+        "ram_percent": psutil.virtual_memory().percent,
+        
+        "disk_used": round(disk.used / (1024 ** 3), 2), 
+        "disk_free": round(disk.free / (1024 ** 3), 2),
+        "net_sent": net.bytes_sent,
+        "net_recv": net.bytes_recv
     }
 
 def send_metric(metrics):

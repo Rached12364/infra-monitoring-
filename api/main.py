@@ -14,6 +14,10 @@ def init_db():
             hostname TEXT,
             cpu_percent REAL,
             ram_percent REAL,
+            disk_used REAL,
+            disk_free REAL,
+            net_sent INTEGER,
+            net_recv INTEGER,
             timestamp TEXT
         )
     """)
@@ -26,13 +30,17 @@ class Metric(BaseModel):
     hostname: str
     cpu_percent: float
     ram_percent: float
+    disk_used: float
+    disk_free: float
+    net_sent: int
+    net_recv: int
 
 @app.post("/metrics")
 def receive_metric(metric: Metric):
     conn = sqlite3.connect("metrics.db")
     conn.execute(
-        "INSERT INTO metrics (hostname, cpu_percent, ram_percent, timestamp) VALUES (?, ?, ?, ?)",
-        (metric.hostname, metric.cpu_percent, metric.ram_percent, datetime.now().isoformat())
+        "INSERT INTO metrics (hostname, cpu_percent, ram_percent, disk_used, disk_free, net_sent, net_recv, timestamp) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (metric.hostname, metric.cpu_percent, metric.ram_percent, metric.disk_used, metric.disk_free, metric.net_sent, metric.net_recv, datetime.now().isoformat())
     )
     conn.commit()
     conn.close()
@@ -42,12 +50,22 @@ def receive_metric(metric: Metric):
 def get_latest_metric():
     conn = sqlite3.connect("metrics.db")
     cursor = conn.execute(
-        "SELECT hostname, cpu_percent, ram_percent, timestamp FROM metrics ORDER BY id DESC LIMIT 1"
+        "SELECT hostname, cpu_percent, ram_percent, disk_used, disk_free, net_sent, net_recv, timestamp FROM metrics ORDER BY id DESC LIMIT 1"
     )
     row = cursor.fetchone()
     conn.close()
+    
     if row:
-        return {"hostname": row[0], "cpu_percent": row[1], "ram_percent": row[2], "timestamp": row[3]}
-    return {"hostname": None, "cpu_percent": None, "ram_percent": None, "timestamp": None}
+        return {
+            "hostname": row[0], 
+            "cpu_percent": row[1], 
+            "ram_percent": row[2], 
+            "disk_used": row[3],
+            "disk_free": row[4],
+            "net_sent": row[5],
+            "net_recv": row[6],
+            "timestamp": row[7]
+        }
+    return {} 
 
 app.mount("/", StaticFiles(directory="static", html=True), name="static")
